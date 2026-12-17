@@ -2,6 +2,7 @@ import { LoadingStage } from '@preview/ui/loading';
 /** UI primitives layout adapter: anonymous discovery and authorized preview/source/PRD.
  * Administrator routes keep the existing Rental OS frame and identity service. */
 import {
+  Fragment,
   lazy,
   Suspense,
   useEffect,
@@ -77,6 +78,7 @@ import {
 import { ProjectScreens } from './ProjectScreens';
 import { desktopScreen, mobileScreen } from './screen-preview';
 import { SiteDocumentation } from './SiteDocumentation';
+import { ProjectBlueprintPage } from './ProjectBlueprintPage';
 import { RuntimePage } from './RuntimePage';
 import { SidebarSelection } from './SidebarSelection';
 import { SidebarSection } from './SidebarSection';
@@ -832,9 +834,10 @@ function Site() {
     appearanceTrigger = useRef<HTMLButtonElement>(null);
   const projectCatalog = useShowcaseProjects(!administration);
   const allCatalogs = useShowcaseCatalog(projectCatalog.data?.projects ?? [], !administration);
-  const projectDocs = /^\/docs\/projects\/([a-z0-9-]+)(?:\/(changelog|graph|architecture|mind-map))?$/.exec(
-    location.pathname,
-  );
+  const projectDocs =
+    /^\/docs\/projects\/([a-z0-9-]+)(?:\/(changelog|graph|architecture|mind-map|platform-design))?$/.exec(
+      location.pathname,
+    );
   const projectGuide = projectDocs?.[2];
   const diagramGuide = isDiagramGuide(projectGuide) ? projectGuide : undefined;
   const displayedProject = useShowcaseProject(
@@ -866,7 +869,7 @@ function Site() {
   const sidebarActiveKey = isGraph
     ? graphMenuKey
     : diagramGuide
-      ? projectDiagramPath(graphProjectId, 'architecture')
+      ? projectDiagramPath(graphProjectId, diagramGuide === 'platform-design' ? diagramGuide : 'architecture')
       : location.pathname;
   const graphPageProject = projectCatalog.data?.projects.find((project) => project.id === graphProjectId);
   const sidebarSearchTerm = filter.trim().toLowerCase();
@@ -876,7 +879,7 @@ function Site() {
     const guides = (project.diagramGuides ?? []).filter(
       (guide) =>
         matches(
-          `${guide.title} ${text(guide.title)} ${text('平台架构')} ${text('架构图')} ${text('脑图')}`,
+          `${guide.title} ${text(guide.title)} ${text('平台架构')} ${text('架构图')} ${guide.id === 'platform-design' ? '' : text('脑图')}`,
         ) &&
         (tier === 'all' || tier === (guide.access === 'public' ? 'public' : 'restricted')),
     );
@@ -886,6 +889,13 @@ function Site() {
       (tier === 'all' || pages.some((page) => page.projectId === project.id && page.access === tier));
     return showGraph || guides.length ? [{ ...project, showGraph, guides }] : [];
   });
+  const graphEntryCount = graphProjects.reduce(
+    (count, p) =>
+      count +
+      Number(p.showGraph || p.guides.some((g) => g.id !== 'platform-design')) +
+      p.guides.filter((g) => g.id === 'platform-design').length,
+    0,
+  );
   const navigationRoute = sidebarActiveKey;
   const [catalogJump, setCatalogJump] = useState<{
     kind: CatalogJumpKind;
@@ -1036,12 +1046,7 @@ function Site() {
         accessible={accessibleOnly}
         onAccessible={setAccessibleOnly}
       />
-      <CatalogJump
-        pages={visible}
-        graphCount={graphProjects.length}
-        current={jumpKind}
-        onJump={jumpToCatalog}
-      />
+      <CatalogJump pages={visible} graphCount={graphEntryCount} current={jumpKind} onJump={jumpToCatalog} />
       <SidebarSelection activeKey={sidebarActiveKey}>
         <SidebarSection title="文档" icon={<BookOpen size={15} strokeWidth={1.75} />}>
           <nav className="library-sidebar_sectionBody__qECt_">
@@ -1070,7 +1075,7 @@ function Site() {
               <div key={kind} data-catalog-section={kind}>
                 <SidebarSection
                   title={title}
-                  count={graphProjects.length}
+                  count={graphEntryCount}
                   icon={<Icon size={15} strokeWidth={1.75} aria-hidden="true" />}
                   activeKey={
                     activeJump?.kind === kind
@@ -1084,7 +1089,7 @@ function Site() {
                   <nav className="library-sidebar_sectionBody__qECt_" aria-label={text(title)}>
                     <div className="library-sidebar_rows__muylU">
                       {graphProjects.map((project) => {
-                        const rows = project.guides.length
+                        const rows = project.guides.some((guide) => guide.id !== 'platform-design')
                           ? [
                               {
                                 path: projectDiagramPath(project.id, 'architecture'),
@@ -1100,21 +1105,40 @@ function Site() {
                             diagram: false,
                           });
                         return (
-                          <div key={project.id} role="group" aria-label={project.name}>
-                            {rows.map(({ path, label, diagram }) => (
-                              <Link
-                                key={path}
-                                to={path}
-                                data-sidebar-key={path}
-                                data-project-diagram={diagram || undefined}
-                                className="library-sidebar_row__aE5SY"
-                                aria-current={sidebarActiveKey === path ? 'page' : undefined}
-                                onClick={() => setMobileOpen(false)}
-                              >
-                                <span className="library-sidebar_label__EP9jR">{label}</span>
-                              </Link>
-                            ))}
-                          </div>
+                          <Fragment key={project.id}>
+                            <div role="group" aria-label={project.name}>
+                              {rows.map(({ path, label, diagram }) => (
+                                <Link
+                                  key={path}
+                                  to={path}
+                                  data-sidebar-key={path}
+                                  data-project-diagram={diagram || undefined}
+                                  className="library-sidebar_row__aE5SY"
+                                  aria-current={sidebarActiveKey === path ? 'page' : undefined}
+                                  onClick={() => setMobileOpen(false)}
+                                >
+                                  <span className="library-sidebar_label__EP9jR">{label}</span>
+                                </Link>
+                              ))}
+                            </div>
+                            {project.guides
+                              .filter((guide) => guide.id === 'platform-design')
+                              .map((guide) => {
+                                const path = projectDiagramPath(project.id, guide.id);
+                                return (
+                                  <Link
+                                    key={path}
+                                    to={path}
+                                    data-sidebar-key={path}
+                                    className="library-sidebar_row__aE5SY"
+                                    aria-current={sidebarActiveKey === path ? 'page' : undefined}
+                                    onClick={() => setMobileOpen(false)}
+                                  >
+                                    <span className="library-sidebar_label__EP9jR">{guide.title}</span>
+                                  </Link>
+                                );
+                              })}
+                          </Fragment>
                         );
                       })}
                     </div>
@@ -1410,6 +1434,8 @@ function Site() {
                   projectName={graphPageProject?.name}
                   title="关系图谱"
                 />
+              ) : diagramGuide === 'platform-design' ? (
+                <ProjectBlueprintPage key={graphProjectId} projectId={graphProjectId} />
               ) : projectDocs ? (
                 <SiteDocumentation
                   key={location.pathname}

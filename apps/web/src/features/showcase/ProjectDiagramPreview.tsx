@@ -18,10 +18,10 @@ import { ProjectMindMap } from './ProjectMindMap';
 import { useShowcaseText } from './showcase-locale';
 import './project-diagram-preview.css';
 
-type DiagramViews = {
-  views: { id: ProjectDiagramGuideId; label: string }[];
-  activeView?: ProjectDiagramGuideId;
-  onViewChange?: (id: ProjectDiagramGuideId) => void;
+type DiagramViews<T extends string = ProjectDiagramGuideId> = {
+  views: { id: T; label: string }[];
+  activeView?: T;
+  onViewChange?: (id: T) => void;
 };
 
 const IMG_MIN_SCALE = 0.7;
@@ -161,7 +161,13 @@ function DiagramImageStage({
 }
 
 /** Keep view navigation available even when the selected guide has no preview. */
-export function ProjectDiagramTabs({ views, activeView, onViewChange }: DiagramViews) {
+export function ProjectDiagramTabs<T extends string>({
+  views,
+  activeView,
+  onViewChange,
+  panelId = 'diagram-panel',
+  idPrefix = 'diagram',
+}: DiagramViews<T> & { panelId?: string; idPrefix?: string }) {
   const text = useShowcaseText();
   const reduced = useReducedMotion();
   return (
@@ -187,11 +193,11 @@ export function ProjectDiagramTabs({ views, activeView, onViewChange }: DiagramV
       {views.map((view, index) => (
         <button
           key={view.id}
-          id={`diagram-tab-${view.id}`}
+          id={`${idPrefix}-tab-${view.id}`}
           type="button"
           role="tab"
           aria-selected={view.id === activeView}
-          aria-controls="diagram-panel"
+          aria-controls={panelId}
           tabIndex={
             view.id === activeView || (index === 0 && !views.some((item) => item.id === activeView)) ? 0 : -1
           }
@@ -202,7 +208,7 @@ export function ProjectDiagramTabs({ views, activeView, onViewChange }: DiagramV
           <span>{view.label}</span>
           {view.id === activeView && (
             <motion.i
-              layoutId="project-diagram-tab"
+              layoutId={`${idPrefix}-tab`}
               className="docs_viewIndicator__NIPRK"
               transition={reduced ? { duration: 0 } : siteMotionTokens.spring.snappy}
             />

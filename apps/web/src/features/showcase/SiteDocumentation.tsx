@@ -32,7 +32,8 @@ export function SiteDocumentation({
   const query = useProjectGuides(projectGuide ? projectId : '');
   const catalog = projectGuide ? (query.isError ? undefined : query.data) : undefined;
   const diagramPage = isDiagramGuide(projectGuide);
-  const diagramGuides = catalog?.guides.filter((item) => isDiagramGuide(item.id)) ?? [];
+  const diagramGuides =
+    catalog?.guides.filter((item) => isDiagramGuide(item.id) && item.id !== 'platform-design') ?? [];
   const requestedView = new URLSearchParams(location.search).get('view');
   const diagram = diagramPage
     ? projectGuide === 'mind-map' || requestedView === 'mind-map'

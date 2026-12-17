@@ -10,14 +10,23 @@ export const catalogSections = [
 export type CatalogKind = (typeof catalogSections)[number]['kind'];
 export type CatalogJumpKind = CatalogKind | 'graph';
 export const graphSection = { kind: 'graph', title: '知识图谱' } as const;
-export const diagramGuideTitles = { architecture: '平台架构图', 'mind-map': '平台脑图' } as const;
-export const diagramTabTitles = { architecture: '架构图', 'mind-map': '脑图' } as const;
+export const diagramGuideTitles = {
+  architecture: '平台架构图',
+  'mind-map': '平台脑图',
+  'platform-design': '平台设计',
+} as const;
+export const diagramTabTitles = {
+  architecture: '架构图',
+  'mind-map': '脑图',
+  'platform-design': '平台设计',
+} as const;
 
 export function isDiagramGuide(id: string | undefined): id is ProjectDiagramGuideId {
-  return id === 'architecture' || id === 'mind-map';
+  return id === 'architecture' || id === 'mind-map' || id === 'platform-design';
 }
 
 export function projectDiagramPath(projectId: string, id: ProjectDiagramGuideId) {
+  if (id === 'platform-design') return `/docs/projects/${encodeURIComponent(projectId)}/platform-design`;
   return `/docs/projects/${encodeURIComponent(projectId)}/architecture${id === 'mind-map' ? '?view=mind-map' : ''}`;
 }
 

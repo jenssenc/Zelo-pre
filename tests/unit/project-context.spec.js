@@ -20,6 +20,39 @@ vi.mock('../../packages/platform-contracts/src/platform.js', async (original) =>
   ...(await original()),
   NATIVE_MODULES: (await import('../fixtures/project-catalog.js')).TEST_MODULES,
 }));
+test('platform design guides retain project authorization across content and navigation', async () => {
+  const item = await fixture({ server: true });
+  const manifest = baseManifest();
+  manifest.guides = [
+    {
+      id: 'platform-design',
+      title: 'Example blueprint',
+      description: 'Proposed platform',
+      path: 'guides/platform-design.md',
+      access: 'project',
+    },
+  ];
+  await fs.mkdir(path.join(item.packageRoot, 'guides'));
+  await fs.writeFile(path.join(item.packageRoot, 'guides/platform-design.md'), 'PRIVATE-BLUEPRINT');
+  await fs.writeFile(path.join(item.packageRoot, 'manifest.json'), JSON.stringify(manifest));
+  const url = `${item.base}/api/native/showcase/${item.project.id}/guides`;
+  const anonymous = await (await fetch(url)).json();
+  expect(anonymous.guides).toEqual([]);
+  expect(anonymous.restrictedGuideIds).toEqual(['platform-design']);
+  expect(JSON.stringify(anonymous)).not.toContain('PRIVATE-BLUEPRINT');
+  const publicProjects = await (await fetch(`${item.base}/api/native/showcase/projects`)).json();
+  expect(
+    publicProjects.projects.find((project) => project.id === item.project.id).diagramGuides,
+  ).toBeUndefined();
+  const admin = item.store.login(item.admin.username, 'fixture-password');
+  const headers = { cookie: `preview_session=${admin.token}` };
+  expect(JSON.stringify(await (await fetch(url, { headers })).json())).toContain('PRIVATE-BLUEPRINT');
+  const authorized = await (await fetch(`${item.base}/api/native/showcase/projects`, { headers })).json();
+  expect(authorized.projects.find((project) => project.id === item.project.id).diagramGuides).toEqual([
+    { id: 'platform-design', title: 'Example blueprint', access: 'project' },
+  ]);
+});
+
 test('project guides publish only their declared scope without opening requirement files', async () => {
   const item = await fixture({ server: true });
   const manifest = baseManifest();

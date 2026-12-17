@@ -127,6 +127,7 @@ vi.mock('./showcase-catalog', async (importOriginal) => {
             diagramGuides: [
               { id: 'architecture', title: '平台架构图', access: 'public' },
               { id: 'mind-map', title: '平台脑图', access: 'public' },
+              { id: 'platform-design', title: '独立平台设计', access: 'public' },
             ],
           },
           { id: 'components', name: '组件中心', hasGraph: false },
@@ -239,7 +240,7 @@ describe('showcase catalog navigation', () => {
     expect(within(jump).getByRole('button', { name: '组件 · 1' })).toHaveAttribute('aria-pressed', 'true');
     expect(scrollTo).toHaveBeenCalled();
     expect(screen.getByRole('heading', { name: '文档介绍' })).toBeInTheDocument();
-    fireEvent.click(within(jump).getByRole('button', { name: '知识图谱 · 2' }));
+    fireEvent.click(within(jump).getByRole('button', { name: '知识图谱 · 3' }));
     const graphs = await screen.findByRole('navigation', { name: '知识图谱' });
     expect(within(graphs).getByRole('link', { name: 'RIMO Rental' })).toHaveAttribute(
       'href',
@@ -247,7 +248,7 @@ describe('showcase catalog navigation', () => {
     );
     expect(within(graphs).queryByRole('link', { name: '组件中心' })).not.toBeInTheDocument();
     expect(within(jump).getAllByRole('button')).toHaveLength(4);
-    expect(within(jump).getByRole('button', { name: '知识图谱 · 2' })).toHaveAttribute(
+    expect(within(jump).getByRole('button', { name: '知识图谱 · 3' })).toHaveAttribute(
       'aria-pressed',
       'true',
     );
@@ -285,8 +286,12 @@ describe('showcase catalog navigation', () => {
       within(graphs)
         .getAllByRole('link')
         .map((link) => link.textContent),
-    ).toEqual(['RIMO Rental', '平台架构', '门市项目']);
+    ).toEqual(['RIMO Rental', '平台架构', '独立平台设计', '门市项目']);
     const rental = within(graphs).getByRole('group', { name: 'RIMO Rental' });
+    const standalone = within(graphs).getByRole('link', { name: '独立平台设计' });
+    expect(rental).not.toContainElement(standalone);
+    expect(standalone).not.toHaveAttribute('data-project-diagram');
+    expect(standalone).toHaveAttribute('href', '/docs/projects/rental/platform-design');
     const architecture = within(rental).getByRole('link', { name: '平台架构' });
     expect(architecture).toHaveAttribute('href', '/docs/projects/rental/architecture');
     fireEvent.click(architecture);
@@ -303,7 +308,7 @@ describe('showcase catalog navigation', () => {
     const sidebar = screen.getByRole('complementary', { name: '项目页面导航' });
     const graphs = within(sidebar).getByRole('navigation', { name: '知识图谱' });
     expect(within(graphs).getByRole('link', { name: '门市项目' })).toHaveAttribute('aria-current', 'page');
-    expect(within(sidebar).getByRole('button', { name: '知识图谱 · 2' })).toHaveAttribute(
+    expect(within(sidebar).getByRole('button', { name: '知识图谱 · 3' })).toHaveAttribute(
       'aria-pressed',
       'true',
     );
